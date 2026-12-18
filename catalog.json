@@ -8,6 +8,15 @@
    "series": "Kırık Testi",
    "no": 1,
    "words": 54472
+  },
+  {
+   "id": "008dd2ae-0b43-422b-8f0d-71dc7a490a21",
+   "file": "book2.json",
+   "title": "Kırık Testi - 2",
+   "author": "M. Fethullah Gülen",
+   "series": "Kırık Testi",
+   "no": 2,
+   "words": 42676
   }
  ]
 }
