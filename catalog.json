@@ -1,0 +1,13 @@
+{
+ "books": [
+  {
+   "id": "f850a5bd-b469-420c-ba3c-80776fe09038",
+   "file": "book.json",
+   "title": "Kırık Testi - 1",
+   "author": "M. Fethullah Gülen",
+   "series": "Kırık Testi",
+   "no": 1,
+   "words": 54472
+  }
+ ]
+}
