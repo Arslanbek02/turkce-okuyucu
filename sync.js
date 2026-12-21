@@ -280,8 +280,59 @@
     renderBlock(box);
   }
 
+  /* ── button in the library header, next to ⚙ ── */
+  function injectHeader() {
+    var nav = document.querySelector(".page.lib header.top nav");
+    if (!nav || nav.querySelector(".tko-hb")) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "tko-hb";
+    b.style.cssText = "font-size:.8em;padding:.45em 1em;white-space:nowrap;align-self:center;height:auto;min-height:0;width:auto;line-height:1.2;border-radius:8px";
+    nav.insertBefore(b, nav.firstChild);
+    var signedOut = function () {
+      b.textContent = "Войти";
+      b.className = "primary tko-hb";
+      b.setAttribute("aria-label", "Войти через Google для синхронизации");
+      b.onclick = signIn;
+      if (!fbReady) {
+        b.disabled = true;
+        fb().then(function () { b.disabled = false; }, function () { fbP = null; b.disabled = false; });
+      }
+    };
+    if (!flagOn()) return signedOut();
+    b.textContent = "☁";
+    b.className = "ghost tko-hb";
+    b.style.fontSize = "";
+    currentUser().then(function (u) {
+      if (!u) return signedOut();
+      var who = u.email || u.displayName || "";
+      b.setAttribute("aria-label", "Синхронизация включена: " + who);
+      b.title = "Синхронизация: " + who;
+      b.onclick = function () { accountMenu(b, who); };
+    });
+  }
+  function accountMenu(anchor, who) {
+    var old = document.querySelector(".tko-menu");
+    if (old) { old.remove(); return; }
+    var r = anchor.getBoundingClientRect();
+    var m = document.createElement("div");
+    m.className = "tko-menu";
+    m.style.cssText = "position:fixed;z-index:70;right:" + Math.max(8, innerWidth - r.right) + "px;top:" + (r.bottom + 6) +
+      "px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;max-width:280px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 16px #0002";
+    m.innerHTML = '<div class="small">Синхронизация включена</div><div class="muted small"></div><button type="button">Выйти</button>';
+    m.querySelector(".muted").textContent = who;
+    m.querySelector("button").onclick = signOut;
+    document.body.appendChild(m);
+    setTimeout(function () {
+      document.addEventListener("click", function close(e) {
+        if (!m.contains(e.target)) { m.remove(); document.removeEventListener("click", close); }
+      });
+    }, 0);
+  }
+
   function start() {
-    new MutationObserver(injectUi).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(function () { injectUi(); injectHeader(); }).observe(document.body, { childList: true, subtree: true });
+    injectHeader();
     injectUi();
     if (!flagOn()) return;
     fb().then(function (c) {
