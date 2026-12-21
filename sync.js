@@ -1,12 +1,19 @@
 // Синхронизация между устройствами: вход через Google (Firebase Auth) + Firestore.
 // Приложение уже умеет сохранять прогресс, закладки и слова в «облако» через window.claude
 // (так было в артефакте Claude). Здесь то же самое API сделано поверх Firebase.
-// Пока FIREBASE_CONFIG пустой, этот файл ничего не делает.
+// Если FIREBASE_CONFIG пустой, этот файл ничего не делает.
 (function () {
   "use strict";
 
-  // Скопируйте сюда объект firebaseConfig из консоли Firebase (Настройки проекта → Ваши приложения).
-  var FIREBASE_CONFIG = null;
+  // Firebase project mybooks-reader (console.firebase.google.com). This web config is public by design; firestore.rules protect the data.
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyCxyukRIb2ZgcGp3d3WWh8pGvg6TUiQnqI",
+    authDomain: "mybooks-reader.firebaseapp.com",
+    projectId: "mybooks-reader",
+    storageBucket: "mybooks-reader.firebasestorage.app",
+    messagingSenderId: "277405523948",
+    appId: "1:277405523948:web:84a0e15de5b13985486ac9",
+  };
 
   if (!FIREBASE_CONFIG) return;
 
