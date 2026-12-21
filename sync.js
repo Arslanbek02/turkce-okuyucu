@@ -49,7 +49,7 @@
     return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, ms); })]);
   }
 
-  var fbP = null;
+  var fbP = null, fbReady = null;
   /** Load Firebase, wait for the saved sign-in. Resolves {auth, db}. */
   function fb() {
     if (!fbP) {
@@ -62,7 +62,8 @@
         var auth = app.auth();
         var db = app.firestore();
         await new Promise(function (r) { var u = auth.onAuthStateChanged(function () { u(); r(); }); });
-        return { auth: auth, db: db };
+        fbReady = { auth: auth, db: db };
+        return fbReady;
       })(), 15000);
     }
     return fbP;
@@ -211,24 +212,22 @@
   };
 
   /* ── sign in / out ── */
-  async function signIn() {
-    setFlag(true);
-    try {
-      var c = await fb();
-      var provider = new firebase.auth.GoogleAuthProvider();
-      try {
-        await c.auth.signInWithPopup(provider);
-      } catch (e) {
-        if (/popup-blocked|operation-not-supported|cancelled-popup/.test(e && e.code)) return c.auth.signInWithRedirect(provider);
-        throw e;
-      }
+  // Called straight from the click: the popup must open inside the click, so Firebase is loaded beforehand
+  // (see renderBlock). Redirect sign-in is not used: on github.io it loses the result in today's browsers.
+  function signIn() {
+    if (!fbReady) { toast("Секунду, загружаю вход Google…"); return; }
+    var c = fbReady;
+    var provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    c.auth.signInWithPopup(provider).then(function () {
+      setFlag(true);
       location.reload(); // the app picks up the account and merges this device's data
-    } catch (e) {
-      setFlag(false);
-      fbP = null;
-      if (e && e.code === "auth/popup-closed-by-user") return;
-      toast("Не удалось войти: " + ((e && (e.code || e.message)) || e));
-    }
+    }).catch(function (e) {
+      var code = (e && e.code) || "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      if (code === "auth/popup-blocked") return toast("Браузер не открыл окно входа. Разрешите всплывающие окна для этого сайта и нажмите ещё раз.");
+      toast("Не удалось войти: " + (code || (e && e.message) || e));
+    });
   }
   async function signOut() {
     try { var c = await fb(); await c.auth.signOut(); } catch (e) { /* offline */ }
@@ -258,7 +257,16 @@
       box.innerHTML = "<b>Синхронизация</b>" +
         '<p class="muted small">Войдите на ноутбуке и на телефоне одним аккаунтом Google, и прогресс чтения, закладки и сохранённые слова будут общими.</p>' +
         '<button type="button" class="primary tko-in">Войти через Google</button>';
-      box.querySelector(".tko-in").onclick = signIn;
+      var btn = box.querySelector(".tko-in");
+      btn.onclick = signIn;
+      if (!fbReady) {
+        btn.disabled = true;
+        fb().then(function () { btn.disabled = false; }, function () {
+          fbP = null;
+          btn.disabled = false;
+          box.querySelector("p").textContent = "Не удалось загрузить вход Google. Проверьте интернет и откройте Настройки ещё раз.";
+        });
+      }
     }
   }
   function injectUi() {
