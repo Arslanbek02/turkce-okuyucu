@@ -1,6 +1,6 @@
 {
-  "name": "Türkçe Okuyucu — турецкие книги с переводом",
-  "short_name": "Türkçe Okuyucu",
+  "name": "Books — турецкие книги с переводом",
+  "short_name": "Books",
   "description": "Читалка турецких книг: нажмите на слово и увидите перевод на русский в контексте.",
   "lang": "ru",
   "start_url": "./",
