@@ -1,0 +1,28 @@
+// Полные правила для проекта mybooks-reader: читалка + Tracker с общим рейтингом друзей.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function trkOwner() { return get(/databases/$(database)/documents/trk_config/owner).data.uid; }
+
+    // личные данные (читалка и Tracker): только сам человек
+    match /data/users/{uid}/{document=**} {
+      allow read, write: if signed() && request.auth.uid == uid;
+    }
+    // Tracker: прогресс по ежедневным задачам видят все вошедшие, пишет только сам человек
+    match /trk_people/{uid} {
+      allow read: if signed();
+      allow write: if signed() && request.auth.uid == uid;
+    }
+    // Tracker: общий список задач меняет только организатор
+    match /trk_daily/{doc} {
+      allow read: if signed();
+      allow write: if signed() && exists(/databases/$(database)/documents/trk_config/owner) && request.auth.uid == trkOwner();
+    }
+    // Tracker: организатор — первый вошедший, менять нельзя
+    match /trk_config/owner {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.uid == request.auth.uid;
+    }
+  }
+}
